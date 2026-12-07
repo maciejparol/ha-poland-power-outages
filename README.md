@@ -341,7 +341,7 @@ attributes: `outage_id`, `kind` (`planned`, `failure`), `proximity`
 | --- | --- |
 | `planned_outage_announced` | A planned outage is published. |
 | `failure_reported` | A failure is reported. |
-| `outage_rescheduled` | An outage's time changes; `previous_start` and `previous_end` hold the old one. |
+| `outage_rescheduled` | An outage's time changes; `previous_start`, `previous_end` and `previous_windows` hold the old one. |
 | `outage_revoked` | A planned outage is cancelled. |
 | `outage_cleared` | An outage disappears before its expected end, typically a failure fixed early. |
 | `planned_outage_reminder` | A planned outage starts within the reminder time set in the options; `start` and `end` are those of the window about to start. |
@@ -352,6 +352,10 @@ twice after a restart. An outage announced within the reminder time gets no
 separate reminder.
 
 Every event is also fired on the event bus as `poland_power_outages_event`,
+`windows` lists every window of the outage, each with its `start` and
+`end`: work over several days has a window a day, which `start` and `end`
+alone would show as one outage through the nights.
+
 with `event_type`, `device_id`, `entry_id` and `location` (the address's
 name) added to its attributes. One automation that listens to it serves every
 watched address, including addresses added later:

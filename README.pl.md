@@ -339,7 +339,7 @@ w atrybutach: `outage_id`, `kind` (`planned`, `failure`), `proximity`
 | --- | --- | --- |
 | `planned_outage_announced` | Ogłoszono planowane wyłączenie | Opublikowano planowane wyłączenie. |
 | `failure_reported` | Zgłoszono awarię | Zgłoszono awarię. |
-| `outage_rescheduled` | Zmieniono termin wyłączenia | Zmienił się czas wyłączenia; `previous_start` i `previous_end` zawierają poprzedni. |
+| `outage_rescheduled` | Zmieniono termin wyłączenia | Zmienił się czas wyłączenia; `previous_start`, `previous_end` i `previous_windows` zawierają poprzedni. |
 | `outage_revoked` | Odwołano wyłączenie | Odwołano planowane wyłączenie. |
 | `outage_cleared` | Wyłączenie zakończone przed czasem | Wyłączenie zniknęło przed przewidywanym końcem, zwykle awarię usunięto wcześniej. |
 | `planned_outage_reminder` | Przypomnienie o planowanym wyłączeniu | Planowane wyłączenie zaczyna się w ciągu czasu przypomnienia ustawionego w opcjach; `start` i `end` to przedział, który się zaczyna. |
@@ -350,6 +350,10 @@ razy po restarcie. Wyłączenie ogłoszone w ciągu czasu przypomnienia nie
 dostaje osobnego przypomnienia.
 
 Każde zdarzenie trafia też na magistralę zdarzeń jako
+`windows` wymienia wszystkie przedziały wyłączenia, każdy ze swoim `start`
+i `end`: prace przez kilka dni mają przedział na każdy dzień, a same
+`start` i `end` pokazałyby je jako jedno wyłączenie trwające całe noce.
+
 `poland_power_outages_event`, z dodatkowymi atrybutami `event_type`,
 `device_id`, `entry_id` i `location` (nazwa adresu). Jedna automatyzacja,
 która go nasłuchuje, obsługuje każdy obserwowany adres, także dodany

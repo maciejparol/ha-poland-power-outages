@@ -120,6 +120,7 @@ class OutageEvent:
             "proximity": self.current["proximity"],
             "start": start,
             "end": end,
+            "windows": windows_attribute(self.current),
             "description": self.current["description"],
         }
         if (
@@ -128,7 +129,13 @@ class OutageEvent:
         ):
             attributes["previous_start"] = self.previous["windows"][0][0]
             attributes["previous_end"] = self.previous["windows"][-1][1]
+            attributes["previous_windows"] = windows_attribute(self.previous)
         return attributes
+
+
+def windows_attribute(outage: KnownOutage) -> list[dict[str, str | None]]:
+    """List every window of an outage."""
+    return [{"start": start, "end": end} for start, end in outage["windows"]]
 
 
 @dataclass(frozen=True, slots=True)
