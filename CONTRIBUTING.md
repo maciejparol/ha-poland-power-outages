@@ -146,8 +146,9 @@ any other.
 2. `mise run check` passes.
 3. Describe what changes for users, and how you tested it.
 
-Pull requests are also labelled by area from the files they change. All
-labels are defined in [`.github/labels.yml`](.github/labels.yml).
+Pull requests are also labelled by area from the files they change. A pull
+request from a fork is labelled by the maintainer instead. All labels are
+defined in [`.github/labels.yml`](.github/labels.yml).
 
 CI runs the pre-commit hooks (ruff, mypy, eslint, prettier, tsc, zizmor and
 more), both test suites, hassfest and the HACS validation.
