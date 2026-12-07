@@ -126,7 +126,7 @@ async def test_planned_outage(
     await setup_blueprint(hass, notify_device=[pixel], language="en")
     await fire(hass, PLANNED)
     assert sent(pixel_calls) == [
-        ("Planned power outage – Pino Guowo 33", "05.12 08:00–14:00. Pino Guowo 30-40")
+        ("Planned power outage – Pino Guowo 33", "05.12 08:00–14:00.\nPino Guowo 30-40")
     ]
     assert pixel_calls[0].data["data"] == {
         "tag": "outage-900001",
@@ -145,7 +145,7 @@ async def test_failure_is_time_sensitive(
     assert sent(pixel_calls) == [
         (
             "Awaria zasilania – Pino Guowo 33",
-            "Przewidywany powrót prądu: 09:00 (cała ulica). Pino Guowo 30-40",
+            "Przewidywany powrót prądu: 09:00 (cała ulica).\nPino Guowo 30-40",
         )
     ]
     assert pixel_calls[0].data["data"]["priority"] == "high"
@@ -213,7 +213,7 @@ async def test_every_window(
         },
     )
     assert sent(pixel_calls)[0][1] == (
-        "05.12 08:00–12:00, 06.12 08:00–13:00. Pino Guowo 30-40"
+        "05.12 08:00–12:00, 06.12 08:00–13:00.\nPino Guowo 30-40"
     )
 
 
@@ -224,7 +224,15 @@ async def test_without_windows_from_an_earlier_integration(
     data = PLANNED | {"end": "2026-12-06T13:00:00+01:00"}
     del data["windows"]
     await fire(hass, data)
-    assert sent(pixel_calls)[0][1] == "05.12 08:00–06.12 13:00. Pino Guowo 30-40"
+    assert sent(pixel_calls)[0][1] == "05.12 08:00–06.12 13:00.\nPino Guowo 30-40"
+
+
+async def test_without_a_description(
+    hass: HomeAssistant, pixel: str, pixel_calls: list[ServiceCall]
+) -> None:
+    await setup_blueprint(hass, notify_device=[pixel], language="en")
+    await fire(hass, PLANNED | {"description": ""})
+    assert sent(pixel_calls)[0][1] == "05.12 08:00–14:00."
 
 
 async def test_rescheduled(
@@ -241,7 +249,7 @@ async def test_rescheduled(
         },
     )
     assert sent(pixel_calls)[0][1] == (
-        "05.12 08:00–14:00 (same street) (was 04.12 08:00). Pino Guowo 30-40"
+        "05.12 08:00–14:00 (same street) (was 04.12 08:00).\nPino Guowo 30-40"
     )
 
 
@@ -273,7 +281,7 @@ async def test_reminder_is_about_its_own_window(
         },
     )
     assert sent(pixel_calls)[0][1] == (
-        "06.12 08:00–13:00. Starts in 12 h. Pino Guowo 30-40"
+        "06.12 08:00–13:00. Starts in 12 h.\nPino Guowo 30-40"
     )
     assert pixel_calls[0].data["data"]["tag"] == "outage-reminder-900001"
 
@@ -302,7 +310,7 @@ async def test_no_phone(
     await setup_blueprint(hass, persistent=True, language="en")
     await fire(hass, PLANNED)
     assert sent(persistent_calls) == [
-        ("Planned power outage – Pino Guowo 33", "05.12 08:00–14:00. Pino Guowo 30-40")
+        ("Planned power outage – Pino Guowo 33", "05.12 08:00–14:00.\nPino Guowo 30-40")
     ]
     assert persistent_calls[0].data["notification_id"] == (
         "poland_power_outages_outage-900001"
@@ -354,7 +362,7 @@ async def test_actions_of_your_own(hass: HomeAssistant) -> None:
     )
     await fire(hass, FAILURE)
     assert own_calls[0].data == {
-        "text": "Power failure: Power expected back: 09:00 (whole street). "
+        "text": "Power failure: Power expected back: 09:00 (whole street).\n"
         "Pino Guowo 30-40",
         "tag": "outage-641927",
         "failure": True,

@@ -201,8 +201,8 @@ actions:
           {%- if reminder and start -%}
             {{ ' ' }}{{ t.starts_in }} {{ ((start - now()).total_seconds() / 3600) | round(0) | int }} {{ t.hours }}.
           {%- endif -%}
-        {%- endif %}
-        {{ event.description }}
+        {%- endif -%}
+        {{- '\n' ~ event.description if event.description else '' }}
   - variables:
       message: "{{ message | trim }}"
   - parallel:
