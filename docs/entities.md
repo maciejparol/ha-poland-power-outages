@@ -56,7 +56,7 @@ usługi → Power Outages Poland → adres**.
 | --- | --- | --- |
 | `planned_outage_announced` | Ogłoszono planowane wyłączenie | Opublikowano planowane wyłączenie. |
 | `failure_reported` | Zgłoszono awarię | Zgłoszono awarię. |
-| `outage_rescheduled` | Zmieniono termin wyłączenia | Zmienił się czas wyłączenia; `previous_start` i `previous_end` zawierają poprzedni. |
+| `outage_rescheduled` | Zmieniono termin wyłączenia | Zmienił się czas wyłączenia; `previous_start`, `previous_end` i `previous_windows` zawierają poprzedni. |
 | `outage_revoked` | Odwołano wyłączenie | Odwołano planowane wyłączenie. |
 | `outage_cleared` | Wyłączenie zakończone przed czasem | Wyłączenie zniknęło przed przewidywanym końcem, zwykle awarię usunięto wcześniej. |
 | `planned_outage_reminder` | Przypomnienie o planowanym wyłączeniu | Planowane wyłączenie zaczyna się w ciągu czasu przypomnienia ustawionego w opcjach; `start` i `end` to przedział, który się zaczyna. |
@@ -66,6 +66,10 @@ całe wyłączenie, z wyjątkiem przypomnień. Nic nie jest zgłaszane dla
 wyłączeń znanych już w chwili dodania adresu i nic nie jest zgłaszane dwa
 razy po restarcie. Wyłączenie ogłoszone w ciągu czasu przypomnienia nie
 dostaje osobnego przypomnienia.
+
+`windows` wymienia wszystkie przedziały wyłączenia, każdy ze swoim `start`
+i `end`: prace przez kilka dni mają przedział na każdy dzień, a same
+`start` i `end` pokazałyby je jako jedno wyłączenie trwające całe noce.
 
 ### Jedna automatyzacja dla wszystkich adresów
 

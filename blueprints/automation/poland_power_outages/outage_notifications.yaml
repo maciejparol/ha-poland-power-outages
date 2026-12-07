@@ -1,14 +1,15 @@
 blueprint:
   name: Power Outages Poland – outage notifications
   description: >-
-    Notifies a phone with the Home Assistant app when the distribution
-    system operator announces a planned outage or reports a failure at a
-    watched address, when an outage is rescheduled, cancelled or cleared, and
-    before a planned outage starts. Failures are sent as time-sensitive notifications. One
-    automation serves every watched address, including those added later;
-    how long before a planned outage to remind is set in the integration's
-    options of each address. Optionally the same notifications also appear
-    among Home Assistant's own notifications.
+    Notifies phones with the Home Assistant app when the distribution system
+    operator announces a planned outage or reports a failure at a watched
+    address, when an outage is rescheduled, cancelled or cleared, and before
+    a planned outage starts. Failures are sent as time-sensitive
+    notifications. One automation serves every watched address, including
+    those added later; how long before a planned outage to remind is set in
+    the integration's options of each address. Optionally the same
+    notifications also appear among Home Assistant's own notifications, and
+    actions of your own run with each of them.
   domain: automation
   source_url: https://github.com/maciejparol/ha-poland-power-outages/blob/main/blueprints/automation/poland_power_outages/outage_notifications.yaml
   homeassistant:
@@ -26,10 +27,14 @@ blueprint:
           filter:
             - integration: poland_power_outages
     notify_device:
-      name: Phone
-      description: A phone or tablet with the Home Assistant app.
+      name: Phones
+      description: >-
+        Phones and tablets with the Home Assistant app. Leave empty to notify
+        only in Home Assistant or through actions of your own.
+      default: []
       selector:
         device:
+          multiple: true
           filter:
             - integration: mobile_app
     persistent:
@@ -41,6 +46,16 @@ blueprint:
       default: false
       selector:
         boolean:
+    custom_actions:
+      name: Actions of your own
+      description: >-
+        Run with every notification: a script, a speaker, a chat. Templates
+        in them can use title, message, tag (the same for all news about one
+        outage), failure and reminder (true or false), location and event,
+        the event's data, as in "{{ title }}: {{ message }}".
+      default: []
+      selector:
+        action: {}
     language:
       name: Language
       default: pl
@@ -89,6 +104,10 @@ variables:
   persistent: !input persistent
   language: !input language
   event_types: !input event_types
+  notify_device: !input notify_device
+  phones: >-
+    {{ ([notify_device] if notify_device is string else notify_device or [])
+       | reject('eq', '') | list }}
   event: "{{ trigger.event.data }}"
   location: >-
     {%- set id = event.device_id -%}
@@ -160,40 +179,59 @@ actions:
         {%- set end = event.end | as_datetime | as_local if event.end else none -%}
         {%- set where = ' (' ~ t.proximity[event.proximity] ~ ')'
             if event.proximity in t.proximity else '' -%}
+        {%- set windows = [{'start': event.start, 'end': event.end}]
+            if reminder or not event.windows else event.windows -%}
+        {%- set ns = namespace(spans=[]) -%}
+        {%- for window in windows -%}
+          {%- set begins = window.start | as_datetime | as_local if window.start else none -%}
+          {%- set ends = window.end | as_datetime | as_local if window.end else none -%}
+          {%- set ns.spans = ns.spans + [
+                (begins.strftime('%d.%m %H:%M') if begins else '')
+                ~ ('–' ~ ends.strftime('%H:%M' if begins and ends.date() == begins.date() else '%d.%m %H:%M')
+                   if ends else '')] -%}
+        {%- endfor -%}
         {%- if failure -%}
           {{ t.back }}: {{ end.strftime('%H:%M') if end else t.unknown_end }}{{ where }}.
         {%- else -%}
-          {{ start.strftime('%d.%m %H:%M') if start else '' }}
-          {%- if end -%}–{{ end.strftime('%H:%M' if end.date() == start.date() else '%d.%m %H:%M') }}{%- endif -%}
-          {{ where }}
+          {{ ns.spans | join(', ') }}
+          {{- where }}
           {%- if event.event_type == 'outage_rescheduled' and event.previous_start -%}
             {{ ' ' }}({{ t.was }} {{ (event.previous_start | as_datetime | as_local).strftime('%d.%m %H:%M') }})
           {%- endif -%}.
           {%- if reminder and start -%}
             {{ ' ' }}{{ t.starts_in }} {{ ((start - now()).total_seconds() / 3600) | round(0) | int }} {{ t.hours }}.
           {%- endif -%}
-        {%- endif %}
-        {{ event.description }}
-  # Before the phone: a phone that cannot be reached must not keep the
-  # notification out of Home Assistant too.
-  - if:
-      - condition: template
-        value_template: "{{ persistent }}"
-    then:
-      - action: persistent_notification.create
-        data:
-          title: "{{ title }} – {{ location }}"
-          message: "{{ message | trim }}"
-          notification_id: "poland_power_outages_{{ tag }}"
-  - device_id: !input notify_device
-    domain: mobile_app
-    type: notify
-    title: "{{ title }} – {{ location }}"
-    message: "{{ message | trim }}"
-    data:
-      tag: "{{ tag }}"
-      group: poland-power-outages
-      priority: "{{ 'high' if failure else 'normal' }}"
-      ttl: 0
-      push:
-        interruption-level: "{{ 'time-sensitive' if failure else 'active' }}"
+        {%- endif -%}
+        {{- '\n' ~ event.description if event.description else '' }}
+  - variables:
+      message: "{{ message | trim }}"
+  - parallel:
+      - if:
+          - condition: template
+            value_template: "{{ persistent }}"
+        then:
+          - action: persistent_notification.create
+            data:
+              title: "{{ title }} – {{ location }}"
+              message: "{{ message }}"
+              notification_id: "poland_power_outages_{{ tag }}"
+      - repeat:
+          for_each: "{{ phones }}"
+          sequence:
+            - if:
+                - condition: template
+                  value_template: "{{ device_attr(repeat.item, 'name') is not none }}"
+              then:
+                - action: >-
+                    notify.{{ ('mobile_app_' ~ device_attr(repeat.item, 'name')) | slugify }}
+                  data:
+                    title: "{{ title }} – {{ location }}"
+                    message: "{{ message }}"
+                    data:
+                      tag: "{{ tag }}"
+                      group: poland-power-outages
+                      priority: "{{ 'high' if failure else 'normal' }}"
+                      ttl: 0
+                      push:
+                        interruption-level: "{{ 'time-sensitive' if failure else 'active' }}"
+      - sequence: !input custom_actions

@@ -38,9 +38,9 @@ TAURON Dystrybucja, Energa Operator, Enea Operator i Stoen Operator.
   kalendarzowych.
 - **Nowości jako zdarzenia**: ogłoszone, przesunięte, odwołane i zakończone
   wyłączenia, nigdy zgłoszone dwa razy, także po restarcie.
-- **Powiadomienia na telefon** przez blueprint, z awariami jako
-  powiadomieniami pilnymi; na życzenie także w powiadomieniach Home
-  Assistanta.
+- **Powiadomienia na telefon** przez blueprint, na każdy telefon
+  w domu, z awariami jako powiadomieniami pilnymi; na życzenie także
+  w powiadomieniach Home Assistanta albo we własnych akcjach.
 - **Wiele adresów**: dom, działka letniskowa, rodzice, działka bez adresu.
 - **Oszczędnie dla serwerów operatorów**: pobierana jest tylko lista Twojego
   obszaru, raz na 5 minut, wspólnie dla wszystkich adresów w nim.

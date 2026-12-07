@@ -75,6 +75,9 @@ async def test_lifecycle(
     assert event["outage_id"] == "900001"
     assert event["proximity"] == "address"
     assert event["start"] == "2026-12-05T08:00:00+01:00"
+    assert event["windows"] == [
+        {"start": "2026-12-05T08:00:00+01:00", "end": "2026-12-05T14:00:00+01:00"}
+    ]
 
     feed_outages[-1] = planned(
         startAt="2026-12-06 08:00:00", stopAt="2026-12-06 12:00:00"
@@ -84,6 +87,9 @@ async def test_lifecycle(
     assert event["event_type"] == "outage_rescheduled"
     assert event["start"] == "2026-12-06T08:00:00+01:00"
     assert event["previous_start"] == "2026-12-05T08:00:00+01:00"
+    assert event["previous_windows"] == [
+        {"start": "2026-12-05T08:00:00+01:00", "end": "2026-12-05T14:00:00+01:00"}
+    ]
 
     feed_outages[-1] = planned(
         startAt="2026-12-06 08:00:00", stopAt="2026-12-06 12:00:00", revoked=True
@@ -113,6 +119,31 @@ async def test_failure_reported(
     event = last_event(hass)
     assert event["event_type"] == "failure_reported"
     assert event["end"] is None
+
+
+async def test_every_window_of_an_outage(
+    hass: HomeAssistant,
+    freezer: FrozenDateTimeFactory,
+    loaded_entry: MockConfigEntry,
+    feed_outages: list[Outage],
+) -> None:
+    feed_outages.append(
+        planned(
+            "900009",
+            dateRanges=[
+                {"startAt": "2026-12-06 08:00:00", "stopAt": "2026-12-06 13:00:00"},
+                {"startAt": "2026-12-05 08:00:00", "stopAt": "2026-12-05 12:00:00"},
+            ],
+        )
+    )
+    await poll(hass, freezer)
+    event = last_event(hass)
+    assert event["start"] == "2026-12-05T08:00:00+01:00"
+    assert event["end"] == "2026-12-06T13:00:00+01:00"
+    assert event["windows"] == [
+        {"start": "2026-12-05T08:00:00+01:00", "end": "2026-12-05T12:00:00+01:00"},
+        {"start": "2026-12-06T08:00:00+01:00", "end": "2026-12-06T13:00:00+01:00"},
+    ]
 
 
 async def test_every_change_is_its_own_event(

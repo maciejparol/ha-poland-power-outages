@@ -77,9 +77,10 @@ Energa Operator, Enea Operator and Stoen Operator.
   ("15 minutes before an outage…").
 - **News as events**: announced, rescheduled, cancelled and cleared
   outages, never reported twice, even across restarts.
-- **Phone notifications** through a blueprint, with failures sent as
-  time-sensitive alerts and a reminder before planned outages; optionally
-  kept among Home Assistant's own notifications too.
+- **Phone notifications** through a blueprint, to every phone in the
+  household, with failures sent as time-sensitive alerts and a reminder
+  before planned outages; optionally kept among Home Assistant's own
+  notifications too, or handed to actions of your own.
 - **Several addresses**: home, a holiday cottage, your parents.
 - **Configurable**: how far from the address an outage still counts, which
   kinds, how far ahead.
@@ -341,7 +342,7 @@ attributes: `outage_id`, `kind` (`planned`, `failure`), `proximity`
 | --- | --- |
 | `planned_outage_announced` | A planned outage is published. |
 | `failure_reported` | A failure is reported. |
-| `outage_rescheduled` | An outage's time changes; `previous_start` and `previous_end` hold the old one. |
+| `outage_rescheduled` | An outage's time changes; `previous_start`, `previous_end` and `previous_windows` hold the old one. |
 | `outage_revoked` | A planned outage is cancelled. |
 | `outage_cleared` | An outage disappears before its expected end, typically a failure fixed early. |
 | `planned_outage_reminder` | A planned outage starts within the reminder time set in the options; `start` and `end` are those of the window about to start. |
@@ -350,6 +351,10 @@ Each event carries the same attributes as the sensors. Nothing is reported
 for outages that were already known when the address was added, and nothing
 twice after a restart. An outage announced within the reminder time gets no
 separate reminder.
+
+`windows` lists every window of the outage, each with its `start` and
+`end`: work over several days has a window a day, which `start` and `end`
+alone would show as one outage through the nights.
 
 Every event is also fired on the event bus as `poland_power_outages_event`,
 with `event_type`, `device_id`, `entry_id` and `location` (the address's
@@ -416,7 +421,7 @@ failure at your parents' house, are among the
 
 [![Open your Home Assistant instance and show the blueprint import dialog.](https://my.home-assistant.io/badges/blueprint_import.svg)](https://my.home-assistant.io/redirect/blueprint_import/?blueprint_url=https%3A%2F%2Fgithub.com%2Fmaciejparol%2Fha-poland-power-outages%2Fblob%2Fmain%2Fblueprints%2Fautomation%2Fpoland_power_outages%2Foutage_notifications.yaml)
 
-Notifies a phone with the Home Assistant app about every kind of news and
+Notifies phones with the Home Assistant app about every kind of news and
 before planned outages, for every watched address, including addresses
 added later, or only for the ones chosen. How long before a planned outage
 to remind is an option of each address (12 hours by default). Messages are
@@ -424,6 +429,9 @@ in Polish or English:
 
 > **Power failure – Home**<br>
 > Power expected back: 14:00.
+>
+> **Planned power outage – Home**<br>
+> 05.12 08:00–12:00, 06.12 08:00–13:00.
 >
 > **Outage rescheduled – Home**<br>
 > 05.12 08:00–13:00 (was 04.12 08:00).
@@ -435,12 +443,19 @@ Failures are sent as time-sensitive notifications, which get through Focus
 modes on iOS and arrive with high priority on Android. Notifications about
 the same outage replace each other instead of piling up. With *Also in Home
 Assistant* on, the same notifications also appear among Home Assistant's
-own, in the sidebar, until dismissed.
+own, in the sidebar, until dismissed. *Actions of your own* run with every
+notification, its title and message at hand: a speaker, a chat, a script
+of yours. Phones are optional, and one that cannot be reached keeps
+nothing else from going out.
 
 Version 0.2 of the blueprint listens to the bus event rather than to one
 address's entities. An automation made from an earlier version needs to be
 created again after re-importing it: its *Outage updates*, *Next planned
 outage* and *Reminder* inputs are gone.
+
+From version 1.6 *Phone* is *Phones*. An automation made earlier keeps
+notifying its one phone after the blueprint is imported again; choose more
+in *Phones* when you edit it.
 
 ## Dashboard
 
