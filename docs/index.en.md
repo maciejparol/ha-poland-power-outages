@@ -36,9 +36,10 @@ Operator, Enea Operator and Stoen Operator.
 - **A calendar** with every outage window, ready for calendar triggers.
 - **News as events**: announced, rescheduled, cancelled and cleared outages,
   never reported twice, even across restarts.
-- **Phone notifications** through a blueprint, with failures sent as
-  time-sensitive alerts; optionally kept among Home Assistant's own
-  notifications too.
+- **Phone notifications** through a blueprint, to every phone in the
+  household, with failures sent as time-sensitive alerts; optionally kept
+  among Home Assistant's own notifications too, or handed to actions of
+  your own.
 - **Several addresses**: home, a holiday cottage, your parents, a plot
   without an address.
 - **Light on the operators' servers**: only your area's list is

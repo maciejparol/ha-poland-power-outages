@@ -62,6 +62,7 @@ ignore = [
     "S101",
     "SLF001",
 ]
+"tests/test_blueprint.py" = ["RUF001"]
 "scripts/*.py" = [
     "INP001",
     "T201",

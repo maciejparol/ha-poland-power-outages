@@ -72,9 +72,10 @@ Dystrybucja, Energa Operator, Enea Operator i Stoen Operator.
   kalendarzowych („15 minut przed wyłączeniem…”).
 - **Nowości jako zdarzenia**: ogłoszone, przesunięte, odwołane i zakończone
   wyłączenia, nigdy zgłoszone dwa razy, także po restarcie.
-- **Powiadomienia na telefon** przez blueprint, z awariami jako
-  powiadomieniami pilnymi i przypomnieniem przed planowanym wyłączeniem;
-  na życzenie także w powiadomieniach Home Assistanta.
+- **Powiadomienia na telefon** przez blueprint, na każdy telefon
+  w domu, z awariami jako powiadomieniami pilnymi i przypomnieniem przed
+  planowanym wyłączeniem; na życzenie także w powiadomieniach Home
+  Assistanta albo we własnych akcjach.
 - **Wiele adresów**: dom, działka, rodzice.
 - **Do ustawienia**: jak daleko od adresu wyłączenie jeszcze się liczy,
   jakie rodzaje i jak daleko w przód.
@@ -349,11 +350,11 @@ wyłączeń znanych już w chwili dodania adresu i nic nie jest zgłaszane dwa
 razy po restarcie. Wyłączenie ogłoszone w ciągu czasu przypomnienia nie
 dostaje osobnego przypomnienia.
 
-Każde zdarzenie trafia też na magistralę zdarzeń jako
 `windows` wymienia wszystkie przedziały wyłączenia, każdy ze swoim `start`
 i `end`: prace przez kilka dni mają przedział na każdy dzień, a same
 `start` i `end` pokazałyby je jako jedno wyłączenie trwające całe noce.
 
+Każde zdarzenie trafia też na magistralę zdarzeń jako
 `poland_power_outages_event`, z dodatkowymi atrybutami `event_type`,
 `device_id`, `entry_id` i `location` (nazwa adresu). Jedna automatyzacja,
 która go nasłuchuje, obsługuje każdy obserwowany adres, także dodany
@@ -423,7 +424,7 @@ pokazuje awarię w domu rodziców, jest w
 
 [![Otwórz swój Home Assistant i okno importu blueprintu.](https://my.home-assistant.io/badges/blueprint_import.svg)](https://my.home-assistant.io/redirect/blueprint_import/?blueprint_url=https%3A%2F%2Fgithub.com%2Fmaciejparol%2Fha-poland-power-outages%2Fblob%2Fmain%2Fblueprints%2Fautomation%2Fpoland_power_outages%2Foutage_notifications.yaml)
 
-Wysyła na telefon z aplikacją Home Assistant powiadomienia o każdym
+Wysyła na telefony z aplikacją Home Assistant powiadomienia o każdym
 rodzaju nowości i przed planowanymi wyłączeniami, dla każdego
 obserwowanego adresu, także dodanego później, albo tylko dla wybranych.
 Z jakim wyprzedzeniem przypominać o planowanym wyłączeniu, ustawiasz
@@ -432,6 +433,9 @@ po angielsku:
 
 > **Awaria zasilania – Dom**<br>
 > Przewidywany powrót prądu: 14:00.
+>
+> **Planowane wyłączenie prądu – Dom**<br>
+> 05.12 08:00–12:00, 06.12 08:00–13:00.
 >
 > **Zmiana terminu wyłączenia – Dom**<br>
 > 05.12 08:00–13:00 (było 04.12 08:00).
@@ -444,12 +448,19 @@ skupienia w iOS i przychodzą z wysokim priorytetem na Androidzie.
 Powiadomienia o tym samym wyłączeniu zastępują się nawzajem, zamiast się
 piętrzyć. Z włączonym *Also in Home Assistant* te same powiadomienia
 pojawiają się też w powiadomieniach Home Assistanta, w pasku bocznym, aż do
-odrzucenia.
+odrzucenia. *Actions of your own* to własne akcje, uruchamiane przy każdym
+powiadomieniu, z jego tytułem i treścią: głośnik, czat, własny skrypt.
+Telefony nie są obowiązkowe, a ten, do którego nie da się dotrzeć, niczego
+innego nie zatrzymuje.
 
 Wersja 0.2 blueprintu nasłuchuje zdarzenia na magistrali, a nie encji
 jednego adresu. Automatyzację utworzoną z wcześniejszej wersji trzeba po
 ponownym imporcie utworzyć od nowa: nie ma już jej pól *Zmiany
 w wyłączeniach*, *Następne planowane wyłączenie* i *Przypomnienie*.
+
+Od wersji 1.6 pole *Phone* to *Phones*. Automatyzacja utworzona wcześniej
+po ponownym imporcie blueprintu dalej powiadamia swój jeden telefon;
+kolejne wybierzesz w *Phones*, edytując ją.
 
 ## Dashboard
 
