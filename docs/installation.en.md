@@ -16,10 +16,12 @@ HACS shows new versions as they are released, with their release notes.
 
 ## Manually
 
-Copy `custom_components/poland_power_outages` from the
-[latest release](https://github.com/maciejparol/ha-poland-power-outages/releases/latest)
-into the `custom_components` folder of your configuration and restart Home
-Assistant. Updates are copied the same way.
+Download `poland_power_outages.zip` from the
+[latest release](https://github.com/maciejparol/ha-poland-power-outages/releases/latest),
+unpack it into `custom_components/poland_power_outages` in your configuration
+and restart Home Assistant. The *Source code* archives lack the dashboard card.
+
+To update, replace the contents of that folder with those of the new zip.
 
 ## Next
 

@@ -237,10 +237,11 @@ wymienione dom po domu i zaznaczone obszarem na mapie.
 
 ### Ręcznie
 
-Skopiuj `custom_components/poland_power_outages` z
-[najnowszego wydania](https://github.com/maciejparol/ha-poland-power-outages/releases/latest)
-do katalogu `custom_components` w swojej konfiguracji i zrestartuj
-Home Assistant.
+Pobierz `poland_power_outages.zip` z
+[najnowszego wydania](https://github.com/maciejparol/ha-poland-power-outages/releases/latest),
+rozpakuj go do `custom_components/poland_power_outages` w swojej konfiguracji
+i zrestartuj Home Assistant. W archiwach *Source code* brakuje karty na
+dashboard.
 
 ## Konfiguracja
 

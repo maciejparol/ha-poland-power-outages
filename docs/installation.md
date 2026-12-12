@@ -16,10 +16,13 @@ HACS pokazuje nowe wersje, gdy tylko się ukażą, razem z opisem zmian.
 
 ## Ręcznie
 
-Skopiuj `custom_components/poland_power_outages` z
-[najnowszego wydania](https://github.com/maciejparol/ha-poland-power-outages/releases/latest)
-do katalogu `custom_components` w swojej konfiguracji i zrestartuj Home
-Assistanta. Aktualizacje kopiuje się tak samo.
+Pobierz `poland_power_outages.zip` z
+[najnowszego wydania](https://github.com/maciejparol/ha-poland-power-outages/releases/latest),
+rozpakuj go do `custom_components/poland_power_outages` w swojej konfiguracji
+i zrestartuj Home Assistanta. W archiwach *Source code* brakuje karty na
+dashboard.
+
+Przy aktualizacji zastąp zawartość tego katalogu zawartością nowego zipa.
 
 ## Dalej
 

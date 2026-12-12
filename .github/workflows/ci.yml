@@ -120,8 +120,6 @@ jobs:
       - uses: hacs/action@d556e736723344f83838d08488c983a15381059a # 22.5.0
         with:
           category: integration
-          # Brand images are submitted to home-assistant/brands on release.
-          ignore: brands
 
   collector:
     name: Collector on Python ${{ matrix.python }}
