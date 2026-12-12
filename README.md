@@ -1,8 +1,8 @@
 <div align="center">
 
 <picture>
-  <source media="(prefers-color-scheme: dark)" srcset="custom_components/poland_power_outages/brand/dark_logo@2x.png">
-  <img alt="Power Outages Poland" src="custom_components/poland_power_outages/brand/logo@2x.png" height="88">
+  <source media="(prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/maciejparol/ha-poland-power-outages/main/custom_components/poland_power_outages/brand/dark_logo@2x.png">
+  <img alt="Power Outages Poland" src="https://raw.githubusercontent.com/maciejparol/ha-poland-power-outages/main/custom_components/poland_power_outages/brand/logo@2x.png" height="88">
 </picture>
 
 # Power Outages Poland for Home Assistant
@@ -21,8 +21,8 @@ Energa Operator, Enea Operator and Stoen Operator.
 [![Quality scale: Platinum, self-assessed](https://img.shields.io/badge/quality%20scale-platinum%20(self--assessed)-6E4A9E.svg)](custom_components/poland_power_outages/quality_scale.yaml)
 
 <picture>
-  <source media="(prefers-color-scheme: dark)" srcset="docs/images/dashboard-dark.png">
-  <img alt="The ready-made dashboard: a power failure in progress with its expected end, the next planned outages and a shared calendar" src="docs/images/dashboard-light.png">
+  <source media="(prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/maciejparol/ha-poland-power-outages/main/docs/images/dashboard-dark.png">
+  <img alt="The ready-made dashboard: a power failure in progress with its expected end, the next planned outages and a shared calendar" src="https://raw.githubusercontent.com/maciejparol/ha-poland-power-outages/main/docs/images/dashboard-light.png">
 </picture>
 
 </div>
@@ -239,10 +239,10 @@ listed house by house and outlined on the map.
 
 ### Manually
 
-Copy `custom_components/poland_power_outages` from the
-[latest release](https://github.com/maciejparol/ha-poland-power-outages/releases/latest)
-into the `custom_components` folder of your configuration and restart
-Home Assistant.
+Download `poland_power_outages.zip` from the
+[latest release](https://github.com/maciejparol/ha-poland-power-outages/releases/latest),
+unpack it into `custom_components/poland_power_outages` in your configuration
+and restart Home Assistant. The *Source code* archives lack the dashboard card.
 
 ## Configuration
 
@@ -286,7 +286,7 @@ Operator and Enea Operator only where a current outage names the locality,
 and Stoen Operator for any address in Warsaw, where PGE Dystrybucja serves
 some streets too.
 
-<img alt="Choosing the operator: the one that confirms it serves the address is selected" src="docs/images/config-flow-operator.png" width="620">
+<img alt="Choosing the operator: the one that confirms it serves the address is selected" src="https://raw.githubusercontent.com/maciejparol/ha-poland-power-outages/main/docs/images/config-flow-operator.png" width="620">
 
 PGE Dystrybucja lists outages in Łódź by its five districts (*Łódź-Bałuty*,
 *-Górna*, *-Polesie*, *-Śródmieście*, *-Widzew*), which the address lookup
@@ -295,7 +295,7 @@ district its outages are listed under; a district on its own is watched
 whole.
 Add the integration again for every other address.
 
-<img alt="Setting up an address" src="docs/images/config-flow.png" width="620">
+<img alt="Setting up an address" src="https://raw.githubusercontent.com/maciejparol/ha-poland-power-outages/main/docs/images/config-flow.png" width="620">
 
 To change the address later: **⋮ → Reconfigure** on the entry.
 
@@ -483,8 +483,8 @@ device_id: 0123456789abcdef0123456789abcdef  # the address, picked in the editor
 | `show_addresses` | `false` | List the localities, streets and houses each outage covers, or its text where the operator lists none. |
 
 <p>
-  <img alt="Card during a power failure, dark theme" src="docs/images/card-failure-dark.png" width="400">
-  <img alt="Card with planned outages, light theme" src="docs/images/card-planned-light.png" width="400">
+  <img alt="Card during a power failure, dark theme" src="https://raw.githubusercontent.com/maciejparol/ha-poland-power-outages/main/docs/images/card-failure-dark.png" width="400">
+  <img alt="Card with planned outages, light theme" src="https://raw.githubusercontent.com/maciejparol/ha-poland-power-outages/main/docs/images/card-planned-light.png" width="400">
 </p>
 
 Clicking the status opens the history of the *Power outage* sensor. The

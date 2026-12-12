@@ -1,6 +1,8 @@
 {
   "name": "Power Outages Poland",
+  "country": "PL",
   "homeassistant": "2026.11.0",
+  "hide_default_branch": true,
   "zip_release": true,
   "filename": "poland_power_outages.zip"
 }

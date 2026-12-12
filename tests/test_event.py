@@ -2,11 +2,14 @@
 
 from datetime import timedelta
 from typing import Any
+from unittest.mock import patch
 
 from freezegun.api import FrozenDateTimeFactory
 from homeassistant.const import EVENT_STATE_CHANGED
 from homeassistant.core import Event, EventStateChangedData, HomeAssistant, callback
 from homeassistant.helpers import device_registry as dr
+from homeassistant.util import dt as dt_util
+import pytest
 from pytest_homeassistant.common import (
     MockConfigEntry,
     async_fire_time_changed,
@@ -14,11 +17,21 @@ from pytest_homeassistant.common import (
 
 from custom_components.poland_power_outages.const import DOMAIN, EVENT_OUTAGE
 from custom_components.poland_power_outages.models import Outage
+from custom_components.poland_power_outages.operators.energa.api import EnergaClient
+from custom_components.poland_power_outages.operators.energa.models import EnergaFeed
 from custom_components.poland_power_outages.operators.pge.feed import parse_outage
 
-from .conftest import get_state
+from .conftest import PINO_GUOWO_33, get_state
 
 EVENT = "event.pino_guowo_33_outage_updates"
+KUKKI_CHUSANY_100 = PINO_GUOWO_33 | {
+    "city": "Kukki",
+    "city_id": "9001181",
+    "commune_id": "906101",
+    "street": "Chusany",
+    "street_id": "90452",
+    "house_number": "100",
+}
 
 
 def planned(outage_id: str = "900001", **changes: Any) -> Outage:  # noqa: ANN401
@@ -198,6 +211,41 @@ async def test_changed_preferences_start_a_new_baseline(
     await hass.async_block_till_done()
     # Outages elsewhere in the commune are now reported, but they are not news.
     assert get_state(hass, EVENT).state == "unknown"
+
+
+@pytest.mark.parametrize(
+    ("unique_id", "data"),
+    [
+        ("9001181-90452-100", KUKKI_CHUSANY_100),
+        ("9000625--33", PINO_GUOWO_33 | {"operator": "energa"}),
+    ],
+    ids=["another address", "another operator"],
+)
+async def test_reconfigured_entry_starts_a_new_baseline(
+    hass: HomeAssistant,
+    loaded_entry: MockConfigEntry,
+    hass_storage: dict[str, Any],
+    unique_id: str,
+    data: dict[str, Any],
+) -> None:
+    stored = hass_storage[f"{DOMAIN}.{loaded_entry.entry_id}"]
+    assert list(stored["data"]["outages"]) == ["641927"]
+    fired = bus_events(hass)
+
+    hass.config_entries.async_update_entry(loaded_entry, unique_id=unique_id, data=data)
+    with (
+        patch.object(EnergaClient, "async_get_version", return_value=None),
+        patch.object(
+            EnergaClient,
+            "async_get_feed",
+            return_value=EnergaFeed((), 0, dt_util.now(), None),
+        ),
+    ):
+        assert await hass.config_entries.async_reload(loaded_entry.entry_id)
+        await hass.async_block_till_done()
+    assert loaded_entry.runtime_data.data.outages == ()
+    # The failure at the old address has not been cleared: it is not watched.
+    assert fired == []
 
 
 def bus_events(hass: HomeAssistant) -> list[dict[str, Any]]:
