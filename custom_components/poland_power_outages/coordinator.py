@@ -87,6 +87,9 @@ class KnownOutage(TypedDict):
 class StoredState(TypedDict):
     """Persisted between restarts: what was seen, and what the operator keeps."""
 
+    place: NotRequired[str]
+    """The operator and address the rest is about, missing before 1.6.1."""
+
     preferences: str
     outages: dict[str, KnownOutage]
     watch: NotRequired[dict[str, Any]]
@@ -366,6 +369,7 @@ class OutagesCoordinator(DataUpdateCoordinator[OutagesData]):
         self._store: Store[StoredState] = Store(
             hass, STORAGE_VERSION, f"{DOMAIN}.{entry.entry_id}"
         )
+        self._place = f"{operator.key}|{entry.unique_id}"
         self._known: dict[str, KnownOutage] | None = None
         self._reminded: set[str] = set()
         self._unsub_reminder: CALLBACK_TYPE | None = None
@@ -388,7 +392,8 @@ class OutagesCoordinator(DataUpdateCoordinator[OutagesData]):
 
     async def _async_setup(self) -> None:
         stored = await self._store.async_load()
-        if not stored:
+        # Reconfiguring keeps the entry, and with it the store of the old address.
+        if not stored or stored.get("place") != self._place:
             return
         if stored["preferences"] == self.preferences.key:
             self._known = stored["outages"]
@@ -581,6 +586,7 @@ class OutagesCoordinator(DataUpdateCoordinator[OutagesData]):
 
     async def _async_save(self) -> None:
         state: StoredState = {
+            "place": self._place,
             "preferences": self.preferences.key,
             "outages": self._known or {},
             "watch": self._watch.state,

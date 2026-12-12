@@ -224,9 +224,11 @@ Each reported outage is remembered as a small fingerprint: kind, proximity,
 description, windows and whether it was revoked. The first update after
 setup is a baseline and fires nothing; so does the first update after the
 options change, since the set of reported outages changes with them. The
-fingerprints are stored, so a restart does not repeat news. An outage that
-disappears before the end of its last window is *cleared*; one that ends on
-time disappears silently.
+fingerprints are stored, so a restart does not repeat news. The store names
+the operator and address it is about: once the entry is reconfigured to
+another, all of it is dropped, the operator's `state` included. An outage
+that disappears before the end of its last window is *cleared*; one that
+ends on time disappears silently.
 
 Every event is repeated on the event bus as `poland_power_outages_event`
 with the device, entry and name of the address, so one automation (the

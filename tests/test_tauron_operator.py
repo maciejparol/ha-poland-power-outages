@@ -278,6 +278,54 @@ async def test_watched_in_home_assistant(
     assert synced.configuration_url.endswith("?city=Wyrzyki+Dolne&gaid=90731")
 
 
+async def test_reconfigured_address_is_looked_up_again(
+    hass: HomeAssistant,
+    warsaw: None,
+    freezer: FrozenDateTimeFactory,
+    service: Service,
+) -> None:
+    freezer.move_to(DURING_OUTAGE)
+    data = {
+        "operator": "tauron",
+        "city": "Wyrzyki Dolne",
+        "city_id": "9000731",
+        "street": "Jana Kruczka",
+        "street_id": "90417",
+        "house_number": "2",
+    }
+    entry = MockConfigEntry(
+        domain=DOMAIN,
+        title="Wyrzyki Dolne, Jana Kruczka 2",
+        unique_id="9000731-90417-2",
+        data=data,
+        options=dict(DEFAULT_OPTIONS),
+    )
+    await setup_entry(hass, entry)
+    assert service.city.await_count == 1
+
+    assert await hass.config_entries.async_reload(entry.entry_id)
+    await hass.async_block_till_done()
+    assert service.city.await_count == 1
+
+    hass.config_entries.async_update_entry(
+        entry,
+        unique_id="9000999--3",
+        data=data
+        | {
+            "city": "Kępa",
+            "city_id": "9000999",
+            "street": None,
+            "street_id": None,
+            "house_number": "3",
+        },
+    )
+    assert await hass.config_entries.async_reload(entry.entry_id)
+    await hass.async_block_till_done()
+    assert service.city.await_count == 2
+    assert service.city.call_args.args[1:] == ("Kępa", "9000999")
+    assert entry.runtime_data.data.outages == ()
+
+
 async def test_not_served_in_home_assistant(
     hass: HomeAssistant,
     warsaw: None,
