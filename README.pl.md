@@ -15,7 +15,7 @@ Dystrybucja, Energa Operator, Enea Operator i Stoen Operator.
 [![CI](https://github.com/maciejparol/ha-poland-power-outages/actions/workflows/ci.yml/badge.svg)](https://github.com/maciejparol/ha-poland-power-outages/actions/workflows/ci.yml)
 [![OpenSSF Scorecard](https://api.scorecard.dev/projects/github.com/maciejparol/ha-poland-power-outages/badge)](https://scorecard.dev/viewer/?uri=github.com/maciejparol/ha-poland-power-outages)
 [![OpenSSF Best Practices](https://www.bestpractices.dev/projects/17336/badge)](https://www.bestpractices.dev/projects/17336)
-[![HACS](https://img.shields.io/badge/HACS-custom-41BDF5.svg)](https://hacs.xyz/docs/faq/custom_repositories/)
+[![HACS](https://img.shields.io/badge/HACS-default-41BDF5.svg)](https://hacs.xyz/)
 [![Home Assistant](https://img.shields.io/badge/Home%20Assistant-2026.11%2B-18BCF2.svg)](https://www.home-assistant.io/)
 [![Licencja: MIT](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE)
 
@@ -229,11 +229,8 @@ wymienione dom po domu i zaznaczone obszarem na mapie.
 
 [![Otwórz swój Home Assistant i to repozytorium w HACS.](https://my.home-assistant.io/badges/hacs_repository.svg)](https://my.home-assistant.io/redirect/hacs_repository/?owner=maciejparol&repository=ha-poland-power-outages&category=integration)
 
-1. Otwórz HACS, potem **⋮ → Custom repositories** i dodaj
-   `https://github.com/maciejparol/ha-poland-power-outages` jako
-   **Integration**.
-2. Znajdź **Power Outages Poland** i pobierz.
-3. Zrestartuj Home Assistant.
+1. Otwórz HACS, wyszukaj **Power Outages Poland** i pobierz.
+2. Zrestartuj Home Assistant.
 
 ### Ręcznie
 

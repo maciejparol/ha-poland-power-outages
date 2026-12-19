@@ -6,11 +6,8 @@ The integration needs Home Assistant 2026.11 or newer.
 
 [![Open your Home Assistant instance and open this repository in HACS.](https://my.home-assistant.io/badges/hacs_repository.svg)](https://my.home-assistant.io/redirect/hacs_repository/?owner=maciejparol&repository=ha-poland-power-outages&category=integration)
 
-1. Open HACS, then **⋮ → Custom repositories**, and add
-   `https://github.com/maciejparol/ha-poland-power-outages` as an
-   **Integration**.
-2. Find **Power Outages Poland** and download it.
-3. Restart Home Assistant.
+1. Open HACS, search for **Power Outages Poland** and download it.
+2. Restart Home Assistant.
 
 HACS shows new versions as they are released, with their release notes.
 
