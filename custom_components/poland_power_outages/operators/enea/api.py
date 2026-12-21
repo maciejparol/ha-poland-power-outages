@@ -31,6 +31,11 @@ _REFUSED: Final = frozenset(
 _NOTHING_FOUND: Final = "0"
 _SESSION_COOKIE: Final = "PHPSESSID"
 _PROBE_DISTRICT: Final = 7
+_MAINTENANCE_MARKS: Final = (
+    b"<title>Strona zablokowana</title>",
+    b"<h3>PRACE SERWISOWE</h3>",
+)
+"""Either tells the page shown, with HTTP 200, in place of the whole site."""
 
 
 class EneaError(OperatorError):
@@ -123,4 +128,6 @@ class EneaClient:
             raise EneaBlockedError(f"the service refused the request (HTTP {status})")
         if status >= HTTPStatus.BAD_REQUEST:
             raise EneaConnectionError(f"the service answered HTTP {status}")
+        if any(mark in body for mark in _MAINTENANCE_MARKS):
+            raise EneaConnectionError("the service shows its maintenance page")
         return body
