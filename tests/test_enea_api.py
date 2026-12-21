@@ -129,3 +129,19 @@ async def test_errors(
     aioclient_mock.get(PRINT_URL, **response)
     with pytest.raises(error, match=message):
         await EneaClient(mocked_session).async_get_outages(7, OutageKind.PLANNED)
+
+
+async def test_maintenance_page(
+    aioclient_mock: AiohttpClientMocker, mocked_session: ClientSession
+) -> None:
+    """The page shown with HTTP 200 during maintenance is not an empty list."""
+    aioclient_mock.get(PRINT_URL, text=page("maintenance"))
+    aioclient_mock.get(SEARCH_URL, text=page("maintenance"))
+    client = EneaClient(mocked_session)
+    for kind in OutageKind:
+        with pytest.raises(EneaConnectionError, match="maintenance"):
+            await client.async_get_outages(7, kind)
+    with pytest.raises(EneaConnectionError, match="maintenance"):
+        await client.async_check()
+    with pytest.raises(EneaConnectionError, match="maintenance"):
+        await client.async_search("Kukki")
