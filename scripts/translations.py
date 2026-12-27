@@ -124,8 +124,18 @@ STRINGS = {
                 "plot's full identifier from the land register, which Geoportal "
                 "shows."
             ),
-            "cannot_connect": (
-                "The outage list of this operator is not responding. Try again later."
+            "unavailable_title": "The operator is not responding",
+            "unavailable_description": (
+                "The outage list of {operator} is not responding now. You can add "
+                "{address} anyway: outages will appear once the list responds. "
+                "Whether {operator} serves this address could not be checked, so "
+                "compare it with the electricity bill."
+            ),
+            "unavailable_operator": "Try again or choose another operator",
+            "unavailable_finish": "Save anyway",
+            "not_served": (
+                "This operator says it does not serve this address. Choose the "
+                "distribution system operator (OSD) named on the electricity bill."
             ),
             "feed_blocked": (
                 "The outage list of this operator refused the request. Try again later."
@@ -272,8 +282,18 @@ STRINGS = {
                 "Działek o tej nazwie obrębu i numerze jest zbyt wiele. Podaj pełny "
                 "identyfikator działki z ewidencji gruntów; pokazuje go Geoportal."
             ),
-            "cannot_connect": (
-                "Lista wyłączeń tego operatora nie odpowiada. Spróbuj ponownie później."
+            "unavailable_title": "Operator nie odpowiada",
+            "unavailable_description": (
+                "Lista wyłączeń operatora {operator} teraz nie odpowiada. Możesz "
+                "mimo to dodać {address}: wyłączenia pojawią się, gdy lista znów "
+                "zacznie odpowiadać. Nie udało się sprawdzić, czy {operator} "
+                "obsługuje ten adres, więc porównaj to z rachunkiem za prąd."
+            ),
+            "unavailable_operator": "Spróbuj ponownie lub wybierz innego operatora",
+            "unavailable_finish": "Zapisz mimo to",
+            "not_served": (
+                "Ten operator podaje, że nie obsługuje tego adresu. Wybierz operatora "
+                "systemu dystrybucyjnego (OSD) z rachunku za prąd."
             ),
             "feed_blocked": (
                 "Lista wyłączeń tego operatora odrzuciła zapytanie. "
@@ -432,13 +452,21 @@ def build(language: str) -> dict:
                     "description": c["operator_description"],
                     "data": {"operator": c["operator_data"]},
                 },
+                "unavailable": {
+                    "title": c["unavailable_title"],
+                    "description": c["unavailable_description"],
+                    "menu_options": {
+                        "operator": c["unavailable_operator"],
+                        "finish": c["unavailable_finish"],
+                    },
+                },
             },
             "error": {
                 "address_not_found": c["address_not_found"],
                 "plot_not_found": c["plot_not_found"],
                 "too_many_plots": c["too_many_plots"],
                 "geocoder_unavailable": c["geocoder_unavailable"],
-                "cannot_connect": c["cannot_connect"],
+                "not_served": c["not_served"],
                 "feed_blocked": c["feed_blocked"],
             },
             "abort": {

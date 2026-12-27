@@ -34,6 +34,14 @@
         "data": {
           "operator": "Operator"
         }
+      },
+      "unavailable": {
+        "title": "The operator is not responding",
+        "description": "The outage list of {operator} is not responding now. You can add {address} anyway: outages will appear once the list responds. Whether {operator} serves this address could not be checked, so compare it with the electricity bill.",
+        "menu_options": {
+          "operator": "Try again or choose another operator",
+          "finish": "Save anyway"
+        }
       }
     },
     "error": {
@@ -41,7 +49,7 @@
       "plot_not_found": "No such plot was found. Check the precinct (obręb) and the plot number, or enter the plot's full identifier from the land register.",
       "too_many_plots": "Too many plots have this precinct name and number. Enter the plot's full identifier from the land register, which Geoportal shows.",
       "geocoder_unavailable": "The address lookup service (GUGiK) is not responding. Try again later.",
-      "cannot_connect": "The outage list of this operator is not responding. Try again later.",
+      "not_served": "This operator says it does not serve this address. Choose the distribution system operator (OSD) named on the electricity bill.",
       "feed_blocked": "The outage list of this operator refused the request. Try again later."
     },
     "abort": {

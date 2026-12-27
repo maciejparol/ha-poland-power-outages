@@ -445,22 +445,11 @@ async def test_options(hass: HomeAssistant, config_entry: MockConfigEntry) -> No
     }
 
 
-@pytest.mark.parametrize(
-    ("failure", "error"),
-    [
-        (PgeDystrybucjaConnectionError("timeout"), "cannot_connect"),
-        (PgeDystrybucjaBlockedError("HTTP 403"), "feed_blocked"),
-    ],
-)
-async def test_feed_must_answer(
-    hass: HomeAssistant,
-    mock_geocoder: AsyncMock,
-    mock_feed_check: AsyncMock,
-    failure: Exception,
-    error: str,
+async def test_feed_must_not_refuse(
+    hass: HomeAssistant, mock_geocoder: AsyncMock, mock_feed_check: AsyncMock
 ) -> None:
     mock_geocoder.return_value = places("village_house")
-    mock_feed_check.side_effect = failure
+    mock_feed_check.side_effect = PgeDystrybucjaBlockedError("HTTP 403")
     flow_id = await start(hass)
     result = await hass.config_entries.flow.async_configure(
         flow_id, {"address": "Any 1"}
@@ -469,11 +458,77 @@ async def test_feed_must_answer(
     result = await choose_operator(hass, result)
     assert result["type"] is FlowResultType.FORM
     assert result["step_id"] == "operator"
-    assert result["errors"] == {"base": error}
+    assert result["errors"] == {"base": "feed_blocked"}
 
     mock_feed_check.side_effect = None
     result = await choose_operator(hass, result)
     assert result["type"] is FlowResultType.CREATE_ENTRY
+
+
+async def reach_unavailable(hass: HomeAssistant) -> ConfigFlowResult:
+    flow_id = await start(hass)
+    result = await hass.config_entries.flow.async_configure(
+        flow_id, {"address": "Pino Guowo 33"}
+    )
+    result = await choose_operator(hass, result)
+    assert result["type"] is FlowResultType.MENU
+    assert result["step_id"] == "unavailable"
+    assert result["menu_options"] == ["operator", "finish"]
+    assert result["description_placeholders"] == {
+        "address": "Pino Guowo 33",
+        "operator": "PGE Dystrybucja",
+    }
+    return result
+
+
+async def test_added_while_the_operator_is_down(
+    hass: HomeAssistant, mock_geocoder: AsyncMock, mock_feed_check: AsyncMock
+) -> None:
+    mock_geocoder.return_value = places("village_house")
+    mock_feed_check.side_effect = PgeDystrybucjaConnectionError("HTTP 503")
+    result = await reach_unavailable(hass)
+    result = await hass.config_entries.flow.async_configure(
+        result["flow_id"], {"next_step_id": "finish"}
+    )
+    assert result["type"] is FlowResultType.CREATE_ENTRY
+    assert result["title"] == "Pino Guowo 33"
+    assert result["data"]["operator"] == "pge"
+
+
+async def test_operator_chosen_again_after_no_answer(
+    hass: HomeAssistant, mock_geocoder: AsyncMock, mock_feed_check: AsyncMock
+) -> None:
+    mock_geocoder.return_value = places("village_house")
+    mock_feed_check.side_effect = PgeDystrybucjaConnectionError("HTTP 503")
+    result = await reach_unavailable(hass)
+    result = await hass.config_entries.flow.async_configure(
+        result["flow_id"], {"next_step_id": "operator"}
+    )
+    assert result["data_schema"] is not None
+    (field,) = result["data_schema"].schema
+    assert field.description["suggested_value"] == "pge"
+
+    mock_feed_check.side_effect = None
+    result = await choose_operator(hass, result)
+    assert result["type"] is FlowResultType.CREATE_ENTRY
+
+
+async def test_operator_not_serving_is_refused(
+    hass: HomeAssistant,
+    mock_geocoder: AsyncMock,
+    mock_feed_check: AsyncMock,
+    mock_pge_serves: AsyncMock,
+) -> None:
+    mock_geocoder.return_value = places("village_house")
+    mock_pge_serves.return_value = False
+    flow_id = await start(hass)
+    result = await hass.config_entries.flow.async_configure(
+        flow_id, {"address": "Pino Guowo 33"}
+    )
+    result = await choose_operator(hass, result)
+    assert result["type"] is FlowResultType.FORM
+    assert result["step_id"] == "operator"
+    assert result["errors"] == {"base": "not_served"}
 
 
 async def test_operators_offered(hass: HomeAssistant, mock_geocoder: AsyncMock) -> None:

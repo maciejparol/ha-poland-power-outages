@@ -34,6 +34,14 @@
         "data": {
           "operator": "Operator"
         }
+      },
+      "unavailable": {
+        "title": "Operator nie odpowiada",
+        "description": "Lista wyłączeń operatora {operator} teraz nie odpowiada. Możesz mimo to dodać {address}: wyłączenia pojawią się, gdy lista znów zacznie odpowiadać. Nie udało się sprawdzić, czy {operator} obsługuje ten adres, więc porównaj to z rachunkiem za prąd.",
+        "menu_options": {
+          "operator": "Spróbuj ponownie lub wybierz innego operatora",
+          "finish": "Zapisz mimo to"
+        }
       }
     },
     "error": {
@@ -41,7 +49,7 @@
       "plot_not_found": "Nie znaleziono takiej działki. Sprawdź obręb i numer działki albo podaj jej pełny identyfikator z ewidencji gruntów.",
       "too_many_plots": "Działek o tej nazwie obrębu i numerze jest zbyt wiele. Podaj pełny identyfikator działki z ewidencji gruntów; pokazuje go Geoportal.",
       "geocoder_unavailable": "Usługa wyszukiwania adresów (GUGiK) nie odpowiada. Spróbuj ponownie później.",
-      "cannot_connect": "Lista wyłączeń tego operatora nie odpowiada. Spróbuj ponownie później.",
+      "not_served": "Ten operator podaje, że nie obsługuje tego adresu. Wybierz operatora systemu dystrybucyjnego (OSD) z rachunku za prąd.",
       "feed_blocked": "Lista wyłączeń tego operatora odrzuciła zapytanie. Spróbuj ponownie później."
     },
     "abort": {

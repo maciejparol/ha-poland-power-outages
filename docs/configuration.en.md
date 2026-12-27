@@ -64,6 +64,10 @@ An operator that confirms it serves the address is already selected:
 - **Stoen Operator** for any address in Warsaw, where PGE Dystrybucja serves
   some streets too.
 
+An operator that says it does not serve the address cannot be chosen. If the
+operator's outage list is not responding, you can save the address anyway;
+outages appear once the list responds again.
+
 ![Choosing the operator: the one that confirms it serves the address is selected](images/config-flow-operator.png){ width="620" }
 
 ## Options
