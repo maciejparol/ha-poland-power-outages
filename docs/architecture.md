@@ -308,7 +308,8 @@ and regenerates when the entity or device registry changes.
   workflow runs it daily and on changes to it: it files an issue labelled
   `live check`, updates it while operators' services fail or are down and
   closes it once all answer again. GUGiK being down does not keep the issue
-  open: it answers elsewhere but not GitHub's runners. The services are
+  open: it answers elsewhere but not GitHub's runners, so `--only gugik` checks it
+  from another machine, where its being down does count. The services are
   undocumented; this is how a change to one is noticed before users report it.
 
 ## Decisions

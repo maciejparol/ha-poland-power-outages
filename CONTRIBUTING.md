@@ -40,7 +40,7 @@ an update flows, how matching and regions work, and why.
 | `mise run test` | Python and card tests. `test:python` and `test:frontend` run one. |
 | `mise run test:docker` | Both test suites in containers, nothing installed locally. |
 | `mise run fuzz` | Fuzz the readers of every operator's entries and texts, and of house numbers, for a minute each (`FUZZ_SECONDS`). Crashes land in `.fuzz/`. |
-| `mise run live-check` | Ask every operator's service, and GUGiK's, whether it still answers as the integration expects. |
+| `mise run live-check` | Ask every operator's service, and GUGiK's, whether it still answers as the integration expects. `--only gugik` asks just that one, e.g. from cron on a home connection: GUGiK does not answer GitHub's runners. |
 | `mise run corpus:record` | Keep what every operator publishes now in `.corpus/`, a [corpus of real outages](#a-corpus-of-real-outages). |
 | `mise run corpus:evaluate` | Check that the corpus's outages match the addresses they name. |
 | `mise run dev` | Home Assistant with the integration at http://localhost:8123, with two public offices for every operator. |
