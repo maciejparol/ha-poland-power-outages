@@ -128,6 +128,39 @@ def test_exit_code(
     assert live_check.exit_code(results) == code
 
 
+def test_every_service_can_be_chosen(live_check: ModuleType) -> None:
+    assert set(live_check.SERVICES.values()) == set(live_check.CHECKS)
+
+
+async def times_out(_session: ClientSession) -> str:
+    raise TimeoutError
+
+
+@pytest.mark.parametrize(
+    ("arguments", "code", "asked"),
+    [
+        ([], 0, ["Stoen Operator", "GUGiK geocoder and land register"]),
+        (["--only", "gugik"], 3, ["GUGiK geocoder and land register"]),
+        (["--only", "stoen"], 0, ["Stoen Operator"]),
+    ],
+)
+def test_only(
+    live_check: ModuleType,
+    monkeypatch: pytest.MonkeyPatch,
+    capsys: pytest.CaptureFixture[str],
+    arguments: list[str],
+    code: int,
+    asked: list[str],
+) -> None:
+    """GUGiK being down counts only when it is chosen."""
+    checks = {"Stoen Operator": answers, live_check.GUGIK: times_out}
+    monkeypatch.setattr(live_check, "CHECKS", checks)
+    monkeypatch.setattr(sys, "argv", ["live_check.py", *arguments])
+    assert live_check.main() == code
+    report = capsys.readouterr().out
+    assert [name for name in checks if f"| {name} |" in report] == asked
+
+
 def test_readable(live_check: ModuleType) -> None:
     assert live_check._readable(10, 0) == "10 outages"
     assert live_check._readable(10, 2) == "10 outages, 2 unreadable"

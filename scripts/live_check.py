@@ -8,9 +8,10 @@ public offices or whole lists; the outages read must mostly be readable.
 A service that is down is told apart from one that changed: only the latter
 needs a fix here. Exits with 1 if a service answered otherwise than expected,
 with 3 if an operator's service is only down, and with 0 otherwise. GUGiK
-being down does not count, as it does not answer GitHub's runners.
+being down does not count, as it does not answer GitHub's runners, unless
+services are chosen with ``--only``.
 
-Usage: live_check.py [--report FILE]
+Usage: live_check.py [--report FILE] [--only SERVICE ...]
 """
 
 import argparse
@@ -162,6 +163,15 @@ CHECKS: dict[str, Callable[[ClientSession], Awaitable[str]]] = {
     "Stoen Operator": check_stoen,
     GUGIK: check_gugik,
 }
+SERVICES = {
+    "pge": "PGE Dystrybucja",
+    "tauron": "TAURON Dystrybucja",
+    "energa": "Energa Operator",
+    "enea": "Enea Operator",
+    "stoen": "Stoen Operator",
+    "gugik": GUGIK,
+}
+"""What ``--only`` takes, by the names in the report."""
 
 
 class Status(Enum):
@@ -263,11 +273,11 @@ def render(results: list[Result], moment: datetime) -> str:
     return "\n".join(lines) + "\n"
 
 
-def exit_code(results: list[Result]) -> int:
-    """Return what the results mean to the workflow."""
+def exit_code(results: list[Result], *, chosen: bool = False) -> int:
+    """Return what the results mean to the workflow, or to whoever chose them."""
     if any(result.status is Status.FAILED for result in results):
         return EXIT_FAILED
-    if any(r.status is Status.DOWN and r.service != GUGIK for r in results):
+    if any(r.status is Status.DOWN and (chosen or r.service != GUGIK) for r in results):
         return EXIT_DOWN
     return 0
 
@@ -276,13 +286,17 @@ def main() -> int:
     """Run the checks, print and save the report."""
     parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     parser.add_argument("--report", type=Path, help="also write the report here")
+    parser.add_argument(
+        "--only", nargs="+", choices=SERVICES, help="ask only these services"
+    )
     arguments = parser.parse_args()
-    results = asyncio.run(run_all(CHECKS))
+    names = [SERVICES[key] for key in arguments.only or ()] or list(CHECKS)
+    results = asyncio.run(run_all({name: CHECKS[name] for name in names}))
     report = render(results, datetime.now(TIMEZONE))
     sys.stdout.write(report)
     if arguments.report:
         arguments.report.write_text(report, encoding="utf-8")
-    return exit_code(results)
+    return exit_code(results, chosen=bool(arguments.only))
 
 
 if __name__ == "__main__":
