@@ -179,6 +179,45 @@ async def test_missing_coordinates(
     assert (place.latitude, place.longitude) == (None, None)
 
 
+@pytest.mark.parametrize(
+    ("query", "swapped"),
+    [
+        ("Chusany 100, Kukki", "Kukki, Chusany 100"),
+        ("Chusany 100 Kukki", "Kukki, Chusany 100"),
+        ("Chusany 100, 99-013 Kukki", "Kukki, Chusany 100"),
+        ("al. 1 Maja 7, Nowa Kukki", "Nowa Kukki, al. 1 Maja 7"),
+        ("al. 1 Maja 7 Kukki", "Kukki, al. 1 Maja 7"),
+        ("Chusany, Kukki", "Kukki, Chusany"),
+    ],
+)
+async def test_street_before_the_locality(
+    aioclient_mock: AiohttpClientMocker,
+    mocked_session: ClientSession,
+    query: str,
+    swapped: str,
+) -> None:
+    """The geocoder finds nothing unless the locality comes first."""
+    mock_query(aioclient_mock, query, json=load_fixture("gugik/not_found.json"))
+    mock_query(
+        aioclient_mock,
+        query,
+        exact_number="0",
+        json=load_fixture("gugik/not_found.json"),
+    )
+    mock_query(aioclient_mock, swapped, json=load_fixture("gugik/town_house.json"))
+    (place,) = await GugikGeocoder(mocked_session).async_find(query)
+    assert place.city == "Kukki"
+
+
+async def test_locality_first_is_not_swapped(
+    aioclient_mock: AiohttpClientMocker, mocked_session: ClientSession
+) -> None:
+    aioclient_mock.get(GEOCODER_URL, json=load_fixture("gugik/not_found.json"))
+    assert await GugikGeocoder(mocked_session).async_find("Kukki, Chusany 1") == []
+    asked = {call[1].query["address"] for call in aioclient_mock.mock_calls}
+    assert asked == {"Kukki, Chusany 1"}
+
+
 async def test_exact_match_wins(
     aioclient_mock: AiohttpClientMocker, mocked_session: ClientSession
 ) -> None:
