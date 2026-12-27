@@ -65,6 +65,10 @@ Operator, który potwierdzi, że obsługuje adres, jest od razu zaznaczony:
 - **Stoen Operator** dla każdego adresu w Warszawie, gdzie część ulic
   obsługuje też PGE Dystrybucja.
 
+Operatora, który podaje, że nie obsługuje adresu, nie da się wybrać. Jeśli
+lista wyłączeń operatora akurat nie odpowiada, możesz mimo to zapisać adres;
+wyłączenia pojawią się, gdy lista znów zacznie odpowiadać.
+
 ![Wybór operatora: zaznaczony jest ten, który potwierdził, że obsługuje adres](images/config-flow-operator.png){ width="620" }
 
 ## Opcje

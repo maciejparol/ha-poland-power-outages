@@ -27,6 +27,13 @@ _FLAT: Final = re.compile(
     r"(\d\w*)\s*,?\s*(?:m|lok|lokal|mieszk|mieszkanie)\.?\s*\d+\w*$", re.IGNORECASE
 )
 _NUMBERED: Final = re.compile(r"^(?P<place>.*\S)\s+(?P<number>\d[^\s,]*)$")
+_STREET_FIRST: Final = (
+    re.compile(
+        r"^(?P<street>.*?\S\s+\d[^\s,]*)[\s,]+(?:\d{2}-\d{3}\s+)?(?P<city>[^\d,]+)$"
+    ),
+    re.compile(r"^(?P<street>[^,]+),\s*(?:\d{2}-\d{3}\s+)?(?P<city>[^\d,]+)$"),
+)
+"""``"Basztowa 22, Kraków"``, also without the comma, and ``"Basztowa, Kraków"``."""
 
 
 class GeocoderError(Exception):
@@ -156,10 +163,18 @@ class GugikGeocoder:
 
         The geocoder knows Łódź as a whole: a district alone is watched as
         it is, and a street in one is looked up in the city, whose addresses
-        match the district's outages.
+        match the district's outages. The geocoder also wants the locality
+        first, so an address that is not found is tried the other way round.
         """
         if (plot := plot_query(query)) is not None:
             return await self._async_find_plots(plot)
+        places = await self._async_find_address(query)
+        if places or (swapped := _locality_first(query)) is None:
+            return places
+        return await self._async_find_address(swapped)
+
+    async def _async_find_address(self, query: str) -> list[GeocodedPlace]:
+        """Find an address, or a district of Łódź, written locality first."""
         places = await self.async_search(query)
         if places or (found := split_district(query)) is None:
             return places
@@ -290,6 +305,15 @@ class GugikGeocoder:
             if isinstance(item, Mapping) and (place := GeocodedPlace.from_api(item)):
                 places.append((place, item))
         return places
+
+
+def _locality_first(query: str) -> str | None:
+    """Return an address written street first the other way round."""
+    query = query.strip()
+    found = next(filter(None, (form.match(query) for form in _STREET_FIRST)), None)
+    if found is None:
+        return None
+    return f"{found['city'].strip()}, {found['street'].strip()}"
 
 
 def _exact(places: list[GeocodedPlace]) -> list[GeocodedPlace]:

@@ -84,6 +84,7 @@ class OutagesConfigFlow(ConfigFlow, domain=DOMAIN):
         self._places: list[GeocodedPlace] = []
         self._place: GeocodedPlace | None = None
         self._suggested: str | None = None
+        self._operator: str | None = None
 
     @staticmethod
     @callback
@@ -188,12 +189,17 @@ class OutagesConfigFlow(ConfigFlow, domain=DOMAIN):
         errors: dict[str, str] = {}
         if user_input is not None:
             key = user_input[CONF_OPERATOR]
-            if error := await self._async_check_operator(key):
-                errors["base"] = error
-            else:
-                return self._async_finish(place, key, await self._async_plot(place))
+            self._operator = key
+            try:
+                error = await self._async_check_operator(key, place)
+            except OperatorError as err:
+                _LOGGER.debug("%s did not answer the check: %s", key, err)
+                return await self.async_step_unavailable()
+            if error is None:
+                return await self._async_finish(place, key)
+            errors["base"] = error
 
-        suggested = user_input or {}
+        suggested = {CONF_OPERATOR: self._operator} if self._operator else {}
         if not suggested and self.source == SOURCE_RECONFIGURE:
             suggested = {
                 CONF_OPERATOR: self._get_reconfigure_entry().data[CONF_OPERATOR]
@@ -210,35 +216,60 @@ class OutagesConfigFlow(ConfigFlow, domain=DOMAIN):
             description_placeholders={"address": place.name},
         )
 
+    async def async_step_unavailable(
+        self, user_input: dict[str, Any] | None = None
+    ) -> ConfigFlowResult:
+        """Offer to go on although the operator's service does not answer."""
+        if self._place is None or self._operator is None:  # pragma: no cover
+            return self.async_abort(reason="unknown")
+        return self.async_show_menu(
+            step_id="unavailable",
+            menu_options=["operator", "finish"],
+            description_placeholders={
+                "address": self._place.name,
+                "operator": OPERATORS[self._operator].name,
+            },
+        )
+
+    async def async_step_finish(
+        self, user_input: dict[str, Any] | None = None
+    ) -> ConfigFlowResult:
+        """Finish without waiting for the operator's service."""
+        if self._place is None or self._operator is None:  # pragma: no cover
+            return self.async_abort(reason="unknown")
+        return await self._async_finish(self._place, self._operator)
+
     async def _async_suggest(self, place: GeocodedPlace) -> str | None:
         """Return the one operator that confirms it serves the place, if any."""
-        session = async_get_clientsession(self.hass)
-        location = place.to_location()
-
-        async def serves(key: str) -> bool | None:
-            operator = OPERATORS[key](session, USER_AGENT)
-            try:
-                async with asyncio.timeout(SUGGESTION_TIMEOUT):
-                    return await operator.async_serves(location)
-            except OperatorError, TimeoutError:
-                return None
-
         keys = list(OPERATORS)
-        answers = await asyncio.gather(*(serves(key) for key in keys))
+        answers = await asyncio.gather(
+            *(self._async_serves(key, place) for key in keys)
+        )
         serving = [key for key, answer in zip(keys, answers, strict=True) if answer]
         return serving[0] if len(serving) == 1 else None
 
-    async def _async_check_operator(self, key: str) -> str | None:
-        """Make sure the operator's service answers before setting anything up."""
+    async def _async_serves(self, key: str, place: GeocodedPlace) -> bool | None:
+        """Ask an operator whether it serves the place; None if it cannot tell."""
+        operator = OPERATORS[key](async_get_clientsession(self.hass), USER_AGENT)
+        try:
+            async with asyncio.timeout(SUGGESTION_TIMEOUT):
+                return await operator.async_serves(place.to_location())
+        except OperatorError, TimeoutError:
+            return None
+
+    async def _async_check_operator(self, key: str, place: GeocodedPlace) -> str | None:
+        """Return why the operator cannot be used for the place, if it cannot.
+
+        Raises :class:`OperatorError` when its service does not answer.
+        """
         operator = OPERATORS[key](async_get_clientsession(self.hass), USER_AGENT)
         try:
             await operator.async_check()
         except OperatorBlockedError as err:
             _LOGGER.debug("%s refused the check: %s", operator.name, err)
             return "feed_blocked"
-        except OperatorError as err:
-            _LOGGER.debug("%s did not answer the check: %s", operator.name, err)
-            return "cannot_connect"
+        if await self._async_serves(key, place) is False:
+            return "not_served"
         return None
 
     async def _async_plot(self, place: GeocodedPlace) -> dict[str, str | None]:
@@ -256,9 +287,8 @@ class OutagesConfigFlow(ConfigFlow, domain=DOMAIN):
             return {}
         return plot_data(plot)
 
-    @callback
-    def _async_finish(
-        self, place: GeocodedPlace, operator: str, plot: dict[str, str | None]
+    async def _async_finish(
+        self, place: GeocodedPlace, operator: str
     ) -> ConfigFlowResult:
         data = {
             CONF_OPERATOR: operator,
@@ -271,7 +301,7 @@ class OutagesConfigFlow(ConfigFlow, domain=DOMAIN):
             CONF_HOUSE_NUMBER: place.house_number,
             CONF_LATITUDE: place.latitude,
             CONF_LONGITUDE: place.longitude,
-            **plot,
+            **await self._async_plot(place),
         }
         if self.source == SOURCE_RECONFIGURE:
             return self.async_update_reload_and_abort(
