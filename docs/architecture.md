@@ -302,11 +302,14 @@ and regenerates when the entity or device registry changes.
   fixes and what it breaks. See CONTRIBUTING.md.
 - `scripts/live_check.py` asks every operator's service, and GUGiK's, through
   the integration's own clients, about public offices and whole lists, and
-  fails if one does not answer or most of its outages cannot be read. The
-  *Live check* workflow runs it daily and on changes to it: it files an
-  issue labelled `live check`, updates it while services fail and closes it
-  once all answer again. The services are undocumented; this is how a
-  change to one is noticed before users report it.
+  fails if one answers otherwise than expected or most of its outages cannot
+  be read. One that is down, with no answer, a server error or a maintenance
+  page, is only marked so, as there is nothing to fix here. The *Live check*
+  workflow runs it daily and on changes to it: it files an issue labelled
+  `live check`, updates it while operators' services fail or are down and
+  closes it once all answer again. GUGiK being down does not keep the issue
+  open: it answers elsewhere but not GitHub's runners. The services are
+  undocumented; this is how a change to one is noticed before users report it.
 
 ## Decisions
 

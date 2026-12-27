@@ -5,6 +5,11 @@ fails, and by hand with ``mise run live-check``. Each service is asked as
 the integration asks it, through the integration's own clients, about
 public offices or whole lists; the outages read must mostly be readable.
 
+A service that is down is told apart from one that changed: only the latter
+needs a fix here. Exits with 1 if a service answered otherwise than expected,
+with 3 if an operator's service is only down, and with 0 otherwise. GUGiK
+being down does not count, as it does not answer GitHub's runners.
+
 Usage: live_check.py [--report FILE]
 """
 
@@ -13,29 +18,59 @@ import asyncio
 from collections.abc import Awaitable, Callable
 from dataclasses import dataclass
 from datetime import datetime, timedelta
+from enum import Enum
+from http import HTTPStatus
 from pathlib import Path
+import re
 import sys
 import time
 
-from aiohttp import ClientSession, TCPConnector
+from aiohttp import ClientError, ClientResponseError, ClientSession, TCPConnector
 from homeassistant.util.ssl import client_context
 
 from custom_components.poland_power_outages.const import TIMEZONE, USER_AGENT
-from custom_components.poland_power_outages.geocoding import GugikGeocoder
+from custom_components.poland_power_outages.geocoding import (
+    GeocoderError,
+    GugikGeocoder,
+)
 from custom_components.poland_power_outages.models import OutageKind
-from custom_components.poland_power_outages.operators.enea.api import EneaClient
-from custom_components.poland_power_outages.operators.energa.api import EnergaClient
+from custom_components.poland_power_outages.operators.enea.api import (
+    EneaClient,
+    EneaConnectionError,
+)
+from custom_components.poland_power_outages.operators.energa.api import (
+    EnergaClient,
+    EnergaConnectionError,
+)
 from custom_components.poland_power_outages.operators.pge.api import (
     PgeDystrybucjaClient,
+    PgeDystrybucjaConnectionError,
 )
-from custom_components.poland_power_outages.operators.stoen.api import StoenClient
-from custom_components.poland_power_outages.operators.tauron.api import TauronClient
-from custom_components.poland_power_outages.plots import PlotFinder
+from custom_components.poland_power_outages.operators.stoen.api import (
+    StoenClient,
+    StoenConnectionError,
+)
+from custom_components.poland_power_outages.operators.tauron.api import (
+    TauronClient,
+    TauronConnectionError,
+)
+from custom_components.poland_power_outages.plots import PlotFinder, PlotFinderError
 
 TIMEOUT = 120.0
 ENEA_DISTRICT = 7
 TAURON_CITY = ("Katowice", "0937474")
 OFFICE = "Warszawa, Plac Bankowy 3/5"
+GUGIK = "GUGiK geocoder and land register"
+EXIT_FAILED = 1
+EXIT_DOWN = 3
+_CONNECTION_ERRORS = (
+    PgeDystrybucjaConnectionError,
+    TauronConnectionError,
+    EnergaConnectionError,
+    EneaConnectionError,
+    StoenConnectionError,
+)
+_CLIENT_ERROR = re.compile(r"\bHTTP 4\d\d\b")
 
 
 class CheckFailedError(Exception):
@@ -125,8 +160,36 @@ CHECKS: dict[str, Callable[[ClientSession], Awaitable[str]]] = {
     "Energa Operator": check_energa,
     "Enea Operator": check_enea,
     "Stoen Operator": check_stoen,
-    "GUGiK geocoder and land register": check_gugik,
+    GUGIK: check_gugik,
 }
+
+
+class Status(Enum):
+    """How a check ended, as marked in the report."""
+
+    OK = "✅"
+    DOWN = "⚠️"
+    """No answer, a server error or a maintenance page: nothing to fix here."""
+
+    FAILED = "❌"
+
+
+def failure_status(err: Exception) -> Status:
+    """Tell a service that is down from one that answers otherwise.
+
+    A 4xx answer is not an outage: the address or the request may have changed.
+    """
+    if isinstance(err, GeocoderError | PlotFinderError):
+        cause = err.__cause__
+        if isinstance(cause, ClientResponseError):
+            down = cause.status >= HTTPStatus.INTERNAL_SERVER_ERROR
+        else:
+            down = isinstance(cause, TimeoutError | ClientError)
+    elif isinstance(err, _CONNECTION_ERRORS):
+        down = _CLIENT_ERROR.search(str(err)) is None
+    else:
+        down = isinstance(err, TimeoutError)
+    return Status.DOWN if down else Status.FAILED
 
 
 @dataclass(frozen=True, slots=True)
@@ -134,7 +197,7 @@ class Result:
     """How one service answered."""
 
     service: str
-    ok: bool
+    status: Status
     details: str
     seconds: float
 
@@ -152,11 +215,16 @@ async def run_check(
     except Exception as err:  # noqa: BLE001
         return Result(
             service,
-            ok=False,
+            status=failure_status(err),
             details=f"{type(err).__name__}: {err}",
             seconds=time.monotonic() - started,
         )
-    return Result(service, ok=True, details=details, seconds=time.monotonic() - started)
+    return Result(
+        service,
+        status=Status.OK,
+        details=details,
+        seconds=time.monotonic() - started,
+    )
 
 
 async def run_all(
@@ -172,10 +240,12 @@ async def run_all(
 
 def render(results: list[Result], moment: datetime) -> str:
     """Return the results as a Markdown report."""
-    failed = [result for result in results if not result.ok]
+    failed = sum(result.status is Status.FAILED for result in results)
+    down = sum(result.status is Status.DOWN for result in results)
+    counts = [f"{failed} failed"] * bool(failed) + [f"{down} down"] * bool(down)
     summary = (
-        f"{len(failed)} of {len(results)} services failed"
-        if failed
+        f"Of {len(results)} services, {' and '.join(counts)}"
+        if counts
         else f"All {len(results)} services answer"
     )
     lines = [
@@ -186,15 +256,24 @@ def render(results: list[Result], moment: datetime) -> str:
     ]
     for result in results:
         details = result.details.replace("|", "\\|").replace("\n", " ")
-        mark = "✅" if result.ok else "❌"
         lines.append(
-            f"| {result.service} | {mark} | {details} | {result.seconds:.1f} s |"
+            f"| {result.service} | {result.status.value} | {details} "
+            f"| {result.seconds:.1f} s |"
         )
     return "\n".join(lines) + "\n"
 
 
+def exit_code(results: list[Result]) -> int:
+    """Return what the results mean to the workflow."""
+    if any(result.status is Status.FAILED for result in results):
+        return EXIT_FAILED
+    if any(r.status is Status.DOWN and r.service != GUGIK for r in results):
+        return EXIT_DOWN
+    return 0
+
+
 def main() -> int:
-    """Run the checks, print and save the report; fail if any check failed."""
+    """Run the checks, print and save the report."""
     parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     parser.add_argument("--report", type=Path, help="also write the report here")
     arguments = parser.parse_args()
@@ -203,7 +282,7 @@ def main() -> int:
     sys.stdout.write(report)
     if arguments.report:
         arguments.report.write_text(report, encoding="utf-8")
-    return 0 if all(result.ok for result in results) else 1
+    return exit_code(results)
 
 
 if __name__ == "__main__":

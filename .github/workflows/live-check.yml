@@ -50,6 +50,11 @@ jobs:
             cat "$RUNNER_TEMP/report.md"
             echo "$delimiter"
           } >> "$GITHUB_OUTPUT"
+          # 3: an operator's service is only down. The issue tells; nothing to fix.
+          if [ "$status" -eq 3 ]; then
+            echo "::warning::An operator's service is down; see the summary."
+            exit 0
+          fi
           exit "$status"
 
   issue:
@@ -75,7 +80,7 @@ jobs:
           open_issue=$(gh issue list --label "live check" --state open --json number --jq '.[0].number // empty')
           if [ "$FAILED" = "false" ]; then
             if [ -n "$open_issue" ]; then
-              gh issue comment "$open_issue" --body "Every service answers again: $RUN_URL"
+              gh issue comment "$open_issue" --body "Every operator's service answers again: $RUN_URL"
               gh issue close "$open_issue"
             fi
             exit 0
